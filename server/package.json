@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
+    "build": "prisma generate",
     "test": "node --test test/*.test.js",
     "lint": "oxlint src test",
     "prisma:generate": "prisma generate",

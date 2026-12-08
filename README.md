@@ -67,3 +67,21 @@ Create two Vercel projects connected to the same GitHub repository:
 2. API project root: `server/`. Vercel detects the default-exported Express app in `src/server.js`. Set `DATABASE_URL`, `JWT_SECRET`, `CLIENT_URL`, `NODE_ENV=production`, `COOKIE_SAME_SITE`, and `TRUST_PROXY_HOPS` in the API project's environment. Add provider and storage settings only when those integrations are configured.
 
 Deploy the API first, set its public HTTPS origin in `CLIENT_URL`, then set its HTTPS origin plus `/api/v1` in the frontend's `VITE_API_BASE_URL` and redeploy the frontend. Apply `npm run prisma:migrate` from `server/` only after confirming the production database connection. The Vercel Hobby plan has usage limits and is subject to its eligibility terms; availability and pricing are controlled by Vercel and are not guaranteed to remain free indefinitely.
+
+#### Production API environment
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `NODE_ENV` | Yes | Set to `production`. |
+| `DATABASE_URL` | Yes | PostgreSQL connection string used by Prisma. The schema does not use `DIRECT_URL`. |
+| `JWT_SECRET` | Yes | Random secret, at least 32 characters; keep only in the API project's environment. |
+| `CLIENT_URL` | Yes | Exact HTTPS frontend origin allowed by CORS. |
+| `COOKIE_SAME_SITE` | Yes for split Vercel domains | Use `none` with HTTPS for cross-site cookies; browser third-party cookie policies can still block cookies. A same-site custom domain/proxy arrangement is more reliable. |
+| `TRUST_PROXY_HOPS` | Yes | Set only to the verified number of trusted proxies; do not guess this value. |
+| `STORAGE_PROVIDER` | For production resumes | Set to `s3`; Vercel local filesystem storage is ephemeral. |
+| `S3_BUCKET`, `AWS_REGION` | With S3 | Private bucket and region. Use the AWS SDK credential chain; on Vercel, configure suitable AWS access credentials as protected API environment variables. `S3_ENDPOINT` is optional for S3-compatible services and must use HTTPS in production. |
+| `JOB_PROVIDER`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `ADZUNA_COUNTRY` | For live jobs | Omit/disable jobs if credentials are unavailable. |
+| `AI_PROVIDER`, `OPENAI_API_KEY`, `OPENAI_MODEL` | For OpenAI | Provider key stays in the API environment. |
+| `AI_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL` | For Gemini | Provider key stays in the API environment. |
+
+The API accepts `RESUME_STORAGE_DIR` and `RESUME_MAX_FILE_SIZE` for local/private server setup; do not rely on local disk for Vercel production. No email-provider or Redis variables are currently implemented. `VITE_API_BASE_URL` belongs only in the frontend project and is public.
