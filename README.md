@@ -1,8 +1,14 @@
 # ResumeIQ
 
-ResumeIQ is a frontend-only resume analysis demo built with React and Vite.
-Users can compare a PDF resume with a job description and review simulated
-recommendations. It does not call an AI service or send files to a backend.
+ResumeIQ is a React 19 and Vite career-tool prototype. It extracts selectable PDF text in the browser and compares it with a pasted job description using a deterministic, transparent heuristic. It does not claim to provide an employer ATS score.
+
+## Current capabilities
+
+- Landing page, browser demo sign-up/login, dashboard, PDF analyzer, results, report history, and settings.
+- PDF extraction happens in the browser. The original file is not uploaded.
+- The analysis score is the sum of six weighted categories: skills (30), experience signals (25), keyword coverage (20), education (10), projects and achievements (10), and document structure (5).
+- Reports and demo profile/preferences are stored in this browser's local storage. This is not multi-device or server persistence.
+- Analysis is a basic exact-term heuristic. There is no AI, semantic matching, backend, database, secure authentication, live job API, or application tracker in this version. The UI does not present generated candidate claims as fact.
 
 ## Run locally
 
@@ -11,70 +17,31 @@ npm install
 npm run dev
 ```
 
-Useful checks:
+## Checks
 
 ```bash
 npm run lint
+npm run test
 npm run build
 ```
 
-## Stack
+## Deploy to Vercel
 
-- React 19 and JavaScript (ES modules)
-- Vite
-- Tailwind CSS 4
-- React Router
-- Lucide React, Recharts, React Dropzone, React Hot Toast, and PDF.js
+The repository includes `vercel.json` for client-side route fallback. Import the GitHub repository in Vercel with the project root as the root directory, framework preset Vite, build command `npm run build`, and output directory `dist`. No environment variables are needed for this frontend-only prototype.
 
-## Source layout
+Pushing to the connected GitHub repository may trigger Vercel deployment if GitHub integration is already configured in the Vercel project. Confirm the build and deployment status in Vercel after the push. This app has no backend to deploy.
+
+## Project structure
 
 ```text
 src/
-  components/
-    common/      Shared controls and feedback components
-    layout/      Navigation and application shells
-    dashboard/   Dashboard-specific visualizations and summaries
-    analyzer/    Resume upload and job description controls
-    results/     Analysis report components
-  pages/         Landing, auth, dashboard, analyzer, results, history, settings
-  data/          Local demo content
-  hooks/         Reusable React hooks
-  context/       Shared app state where needed
-  utils/         Validation, browser storage, and analysis helpers
-  App.jsx        Lazy-loaded application route composition
-  main.jsx       React entry point and router provider
-  index.css      Tailwind import, theme tokens, and global styles
-  App.css        Responsive product UI and component styles
+  components/  Shared UI and feature components
+  context/     Browser demo state
+  data/        Illustrative marketing/demo content
+  pages/       Landing, authentication demo, analyzer, results, history, settings
+  utils/       Local storage, PDF extraction, deterministic analysis
 ```
 
-The visual theme is configured in `src/index.css` using Tailwind's theme
-variables and a small set of global browser defaults. `vite.config.js` connects
-the React and Tailwind Vite plugins. `main.jsx` mounts the app under
-`BrowserRouter`, the app state provider, an error boundary, and toast
-notifications. Shared account, preferences, and report state lives in
-`context/AppContext.jsx`; reusable UI and route screens are separated by
-responsibility.
+## Privacy and limits
 
-## Features
-
-- Responsive marketing page, simulated login/signup, dashboard, analyzer,
-  report, searchable/filterable history, and settings.
-- PDF files are validated and parsed with PDF.js in the browser. The app does
-  not upload or persist the original document.
-- The report is a transparent simulated keyword comparison with improvement
-  prompts. It is not AI-generated or an actual ATS score.
-- Demo profile, preferences, and analysis history are stored in browser
-  storage. “Remember me” stores the demo session for the browser; otherwise,
-  it lasts only for the current tab session.
-- The password change and recovery controls are demonstrations only.
-
-## Demo and privacy notes
-
-- Analysis results are explicitly presented as simulated demo analysis, not as
-  an actual ATS score.
-- Resume parsing and analysis run in the browser. Do not upload sensitive
-  documents to this demo.
-- Authentication in this project is simulated with browser storage and is not
-  secure production authentication. Never use a real password.
-- Browser storage is local to this browser profile and can be cleared by the
-  user.
+Resume text is parsed in the browser. A generated report is persisted in local storage and can contain extracted resume-related terms. Do not use this prototype for confidential resumes or real account passwords. Clear site storage to remove saved demo data. A production version needs server-side authentication, access control, database persistence, consent and retention controls, backend file validation, and provider credentials configured outside the frontend.

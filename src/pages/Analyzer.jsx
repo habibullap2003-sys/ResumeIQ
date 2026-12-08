@@ -62,10 +62,9 @@ export default function Analyzer() {
     setFileError(nextFileError)
     if (nextJobError || nextFileError || parsing) return
     setAnalyzing(true)
-    await new Promise((resolve) => setTimeout(resolve, 1500))
     const report = createAnalysis({ resumeText, jobDescription: jobDescription.trim(), fileName: file.name })
     saveAnalysis(report)
-    toast.success('Your simulated demo report is ready.')
+    toast.success('Your local analysis report is ready.')
     navigate(`/results/${report.id}`)
   }
 
@@ -87,7 +86,7 @@ export default function Analyzer() {
               <JobDescriptionInput error={jobError} onChange={(value) => { setJobDescription(value); if (jobError) setJobError('') }} value={jobDescription} />
             </section>
             <div className="analyzer-actions"><Button onClick={clearForm} variant="ghost"><RotateCcw size={16} /> Clear form</Button><Button disabled={parsing} size="lg" type="submit"><Sparkles size={17} /> Analyze resume</Button></div>
-            <p className="analysis-disclaimer"><Sparkles size={13} /> Simulated demo analysis. Results are not actual ATS scores or hiring predictions.</p>
+            <p className="analysis-disclaimer"><Sparkles size={13} /> Deterministic local analysis. It does not use AI and is not an employer ATS score or hiring prediction.</p>
           </div>
           <aside className="analyzer-side">
             <section className="analyzer-side-card"><div className="side-card-icon"><FileText size={19} /></div><h3>What you’ll see</h3><ul><li><span>01</span>Resume match overview</li><li><span>02</span>Matched and missing skills</li><li><span>03</span>Relevant keywords</li><li><span>04</span>Practical improvement ideas</li></ul></section>
