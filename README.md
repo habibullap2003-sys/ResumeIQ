@@ -1,21 +1,30 @@
 # ResumeIQ
 
-ResumeIQ is a React 19 and Vite career-tool prototype. It extracts selectable PDF text in the browser and compares it with a pasted job description using a deterministic, transparent heuristic. It does not claim to provide an employer ATS score.
+ResumeIQ is a React/Vite frontend with an optional Node.js/Express API and PostgreSQL persistence foundation. The existing frontend demo remains available when `VITE_API_BASE_URL` is unset. When configured, registration, login, session restoration, logout, and profile editing use the API and HTTP-only session cookies.
 
-## Current capabilities
+## Requirements
 
-- Landing page, browser demo sign-up/login, dashboard, PDF analyzer, results, report history, and settings.
-- PDF extraction happens in the browser. The original file is not uploaded.
-- The analysis score is the sum of six weighted categories: skills (30), experience signals (25), keyword coverage (20), education (10), projects and achievements (10), and document structure (5).
-- Reports and demo profile/preferences are stored in this browser's local storage. This is not multi-device or server persistence.
-- Analysis is a basic exact-term heuristic. There is no AI, semantic matching, backend, database, secure authentication, live job API, or application tracker in this version. The UI does not present generated candidate claims as fact.
+- Node.js 22.13 or newer (required by the selected PDF parsing runtime)
+- PostgreSQL 14 or newer for persistent API use
 
-## Run locally
+## Local setup
 
 ```bash
 npm install
-npm run dev
+npm --prefix server install
+cp server/.env.example server/.env
 ```
+
+Set `DATABASE_URL` to a PostgreSQL database and replace `JWT_SECRET` with at least 32 random characters in `server/.env`. Set `CLIENT_URL` to the frontend origin. For frontend/backend auth, copy `.env.example` to `.env` and set `VITE_API_BASE_URL=/api/v1`; Vite proxies `/api` and `/health` to `http://localhost:4000` by default.
+
+```bash
+npm run db:generate
+npm run db:validate
+npm run db:migrate
+npm run dev:server
+```
+
+In a second terminal run `npm run dev` for the frontend. The API exposes `GET /health`, which checks database connectivity.
 
 ## Checks
 
@@ -23,25 +32,38 @@ npm run dev
 npm run lint
 npm run test
 npm run build
+npm run lint:server
+npm run test:server
 ```
 
-## Deploy to Vercel
+## Backend currently implemented
 
-The repository includes `vercel.json` for client-side route fallback. Import the GitHub repository in Vercel with the project root as the root directory, framework preset Vite, build command `npm run build`, and output directory `dist`. No environment variables are needed for this frontend-only prototype.
+- Prisma PostgreSQL schema and initial migration for users/profiles, resumes/versions, analyses/skills, jobs/saved jobs, applications, AI conversations, reset and verification tokens, and preferences.
+- Express API under `/api/v1`, Zod request validation, Helmet, credentialed CORS allowlist, request limits, origin checks, and double-submit CSRF tokens for unsafe requests.
+- Register, login, current session, logout, profile read/update/delete endpoints. Passwords use bcrypt; sessions use JWT in an HTTP-only cookie. No session token or password is persisted by the frontend when API mode is enabled.
+- API-backed login, registration, session restore, logout, and profile editing in the existing frontend.
+- Consent-based PDF/DOCX upload, signature checks, text extraction, conservative section/contact parsing, user-owned resume listing/view/download/delete/version endpoints, and configurable local storage adapter.
+- Persisted deterministic resume analysis with a fixed 100-point breakdown and text evidence, scoped to the authenticated user.
+- A user-scoped dashboard metrics API and account-backed resume library/history screens when API mode is enabled.
+- User-owned application tracker with validated CRUD/status updates, date fields, filtering, and account-backed dashboard totals.
+- Optional official Adzuna job search, short-lived provider-result caching, normalized PostgreSQL job records, saved jobs, and source attribution. Search returns a configuration error until credentials are provided.
+- Optional structured OpenAI/Gemini resume wording proposals with explicit consent, schema validation, source-quote grounding, unsupported-number/skill/word checks, and no automatic edits.
 
-Pushing to the connected GitHub repository may trigger Vercel deployment if GitHub integration is already configured in the Vercel project. Confirm the build and deployment status in Vercel after the push. This app has no backend to deploy.
+## Still not implemented
 
-## Project structure
+Interview preparation and the conversational career assistant are not implemented yet. Email verification/reset delivery is not implemented. The browser analyzer continues to use its local deterministic heuristic when API mode is disabled. Live Adzuna listings require an Adzuna app ID/key and provider terms. AI improvement requires `AI_PROVIDER=openai` with `OPENAI_API_KEY`, or `AI_PROVIDER=gemini` with `GEMINI_API_KEY`; provider/model calls have not been exercised without credentials.
 
-```text
-src/
-  components/  Shared UI and feature components
-  context/     Browser demo state
-  data/        Illustrative marketing/demo content
-  pages/       Landing, authentication demo, analyzer, results, history, settings
-  utils/       Local storage, PDF extraction, deterministic analysis
-```
+## Deployment notes
 
-## Privacy and limits
+Deploy the API as a separate Node.js service with `server` as its working directory, run `npm start`, and provide `DATABASE_URL`, `JWT_SECRET`, `CLIENT_URL`, `SERVER_PORT`, and `NODE_ENV`. Production `CLIENT_URL` values must be HTTPS origins. Set `TRUST_PROXY_HOPS` to the exact number of trusted proxies in front of the API (leave `0` if directly exposed); incorrect proxy trust weakens IP based rate limiting. Apply migrations with `npm run prisma:migrate` from `server/` during release. For durable resume files in production, select `STORAGE_PROVIDER=s3` and provide `S3_BUCKET` and `AWS_REGION`; use the host's IAM role/credential chain where possible. Local disk storage is for development and single-instance use. For live jobs, set `JOB_PROVIDER=adzuna`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, and `ADZUNA_COUNTRY` after registering with Adzuna. Set `COOKIE_SAME_SITE=none` when the frontend and API are cross-site; production cookies then require HTTPS. Configure the frontend build variable `VITE_API_BASE_URL` to the API origin followed by `/api/v1`. These API endpoints must be served over HTTPS in production.
 
-Resume text is parsed in the browser. A generated report is persisted in local storage and can contain extracted resume-related terms. Do not use this prototype for confidential resumes or real account passwords. Clear site storage to remove saved demo data. A production version needs server-side authentication, access control, database persistence, consent and retention controls, backend file validation, and provider credentials configured outside the frontend.
+The current Vercel config is for the frontend SPA only. It does not deploy the Express API. Never put database or JWT secrets in Vite variables.
+
+### Deploying both apps from this repository on Vercel
+
+Create two Vercel projects connected to the same GitHub repository:
+
+1. Frontend project root: repository root. Keep the Vite build command and `dist` output. Set `VITE_API_BASE_URL` to the backend deployment URL ending in `/api/v1`.
+2. API project root: `server/`. Vercel detects the default-exported Express app in `src/server.js`. Set `DATABASE_URL`, `JWT_SECRET`, `CLIENT_URL`, `NODE_ENV=production`, `COOKIE_SAME_SITE`, and `TRUST_PROXY_HOPS` in the API project's environment. Add provider and storage settings only when those integrations are configured.
+
+Deploy the API first, set its public HTTPS origin in `CLIENT_URL`, then set its HTTPS origin plus `/api/v1` in the frontend's `VITE_API_BASE_URL` and redeploy the frontend. Apply `npm run prisma:migrate` from `server/` only after confirming the production database connection. The Vercel Hobby plan has usage limits and is subject to its eligibility terms; availability and pricing are controlled by Vercel and are not guaranteed to remain free indefinitely.

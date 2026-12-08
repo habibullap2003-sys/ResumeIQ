@@ -11,12 +11,16 @@ const Landing = lazy(() => import('./pages/Landing'))
 const Login = lazy(() => import('./pages/Login'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 const Results = lazy(() => import('./pages/Results'))
+const Resumes = lazy(() => import('./pages/Resumes'))
+const Applications = lazy(() => import('./pages/Applications'))
+const Jobs = lazy(() => import('./pages/Jobs'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Signup = lazy(() => import('./pages/Signup'))
 
 function ProtectedRoute({ children }) {
-  const { user } = useApp()
+  const { user, authLoading } = useApp()
   const location = useLocation()
+  if (authLoading) return <Loader />
   if (!user) return <Navigate replace state={{ from: location }} to="/login" />
   return children
 }
@@ -41,6 +45,10 @@ export default function App() {
           <Route element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
             <Route element={<Dashboard />} path="/dashboard" />
             <Route element={<Analyzer />} path="/analyzer" />
+            <Route element={<Resumes />} path="/resumes" />
+            <Route element={<Applications />} path="/applications" />
+            <Route element={<Jobs />} path="/jobs" />
+            <Route element={<Jobs savedOnly />} path="/saved-jobs" />
             <Route element={<History />} path="/history" />
             <Route element={<Settings />} path="/settings" />
             <Route element={<Results />} path="/results/:id" />

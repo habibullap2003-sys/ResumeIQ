@@ -6,6 +6,7 @@ import Button from '../components/common/Button'
 import Field from '../components/common/Field'
 import Modal from '../components/common/Modal'
 import { useApp } from '../hooks/useApp'
+import { authApiEnabled, loginWithApi } from '../services/authApi'
 
 export default function Login() {
   const { user, signIn } = useApp()
@@ -31,10 +32,21 @@ export default function Login() {
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
     setLoading(true)
-    await new Promise((resolve) => setTimeout(resolve, 550))
-    signIn({ name: values.email.split('@')[0].replace(/[._-]/g, ' '), email: values.email }, values.remember)
-    toast.success('Welcome back to ResumeIQ.')
-    navigate(location.state?.from?.pathname || '/dashboard', { replace: true })
+    try {
+      if (authApiEnabled) {
+        const { user: authenticatedUser } = await loginWithApi(values)
+        signIn(authenticatedUser, values.remember)
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, 550))
+        signIn({ name: values.email.split('@')[0].replace(/[._-]/g, ' '), email: values.email }, values.remember)
+      }
+      toast.success('Welcome back to ResumeIQ.')
+      navigate(location.state?.from?.pathname || '/dashboard', { replace: true })
+    } catch (error) {
+      toast.error(error.message || 'Unable to sign in.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   function demoLogin() {
@@ -73,9 +85,9 @@ export default function Login() {
           <Button className="auth-submit" disabled={loading} type="submit">{loading ? 'Signing in…' : 'Sign in'}</Button>
         </form>
         <div className="auth-divider"><span>or</span></div>
-        <Button className="auth-submit" onClick={demoLogin} variant="secondary">Continue with a demo account</Button>
+        {!authApiEnabled && <Button className="auth-submit" onClick={demoLogin} variant="secondary">Continue with a demo account</Button>}
         <p className="auth-switch">New to ResumeIQ? <Link to="/signup">Create an account</Link></p>
-        <p className="auth-disclaimer">Demo authentication only. This is not secure production authentication.</p>
+        <p className="auth-disclaimer">{authApiEnabled ? 'Your session is secured by an HTTP-only server cookie.' : 'Demo authentication only. This is not secure production authentication.'}</p>
       </section>
       <Modal onClose={() => setForgotOpen(false)} open={forgotOpen} title="Password recovery">
         <p className="modal-copy">Password recovery is a demo interaction. No reset email will be sent.</p>

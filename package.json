@@ -7,7 +7,13 @@
     "dev": "vite",
     "build": "vite build",
     "test": "node --test src/utils/analysis.test.js",
+    "test:server": "npm --prefix server test",
     "lint": "oxlint",
+    "lint:server": "npm --prefix server run lint",
+    "dev:server": "npm --prefix server run dev",
+    "db:generate": "npm --prefix server run prisma:generate",
+    "db:validate": "npm --prefix server run prisma:validate",
+    "db:migrate": "npm --prefix server run prisma:migrate",
     "preview": "vite preview"
   },
   "dependencies": {

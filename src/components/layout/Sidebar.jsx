@@ -1,9 +1,13 @@
 import { NavLink } from 'react-router-dom'
-import { BarChart3, FileSearch, History, Settings, Sparkles } from 'lucide-react'
+import { BarChart3, Bookmark, BriefcaseBusiness, FileSearch, Files, History, Settings, Sparkles } from 'lucide-react'
 
 const links = [
   { to: '/dashboard', label: 'Overview', icon: BarChart3 },
   { to: '/analyzer', label: 'Resume analyzer', icon: FileSearch },
+  { to: '/resumes', label: 'Resume library', icon: Files },
+  { to: '/applications', label: 'Applications', icon: BriefcaseBusiness },
+  { to: '/jobs', label: 'Job search', icon: BriefcaseBusiness },
+  { to: '/saved-jobs', label: 'Saved jobs', icon: Bookmark },
   { to: '/history', label: 'Analysis history', icon: History },
   { to: '/settings', label: 'Settings', icon: Settings },
 ]

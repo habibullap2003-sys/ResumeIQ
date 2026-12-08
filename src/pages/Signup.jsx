@@ -5,6 +5,7 @@ import toast from 'react-hot-toast'
 import Button from '../components/common/Button'
 import Field from '../components/common/Field'
 import { useApp } from '../hooks/useApp'
+import { authApiEnabled, registerWithApi } from '../services/authApi'
 
 export default function Signup() {
   const { user, signIn } = useApp()
@@ -24,15 +25,28 @@ export default function Signup() {
     const nextErrors = {}
     if (values.name.trim().length < 2) nextErrors.name = 'Enter your name.'
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) nextErrors.email = 'Enter a valid email address.'
-    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(values.password)) nextErrors.password = 'Use 8+ characters with uppercase, lowercase, and a number.'
+    const minimumPassword = authApiEnabled ? 12 : 8
+    const passwordPattern = authApiEnabled ? /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{12,}$/ : /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/
+    if (!passwordPattern.test(values.password)) nextErrors.password = `Use ${minimumPassword}+ characters with uppercase, lowercase, and a number.`
     if (values.confirm !== values.password) nextErrors.confirm = 'Passwords do not match.'
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
     setLoading(true)
-    await new Promise((resolve) => setTimeout(resolve, 550))
-    signIn({ name: values.name.trim(), email: values.email })
-    toast.success('Your demo workspace is ready.')
-    navigate('/dashboard')
+    try {
+      if (authApiEnabled) {
+        const { user: authenticatedUser } = await registerWithApi(values)
+        signIn(authenticatedUser)
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, 550))
+        signIn({ name: values.name.trim(), email: values.email })
+      }
+      toast.success(authApiEnabled ? 'Your account is ready.' : 'Your demo workspace is ready.')
+      navigate('/dashboard')
+    } catch (error) {
+      toast.error(error.message || 'Unable to create your account.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -55,13 +69,13 @@ export default function Signup() {
             <label htmlFor="password">Password</label>
             <div className="password-wrap"><input aria-invalid={Boolean(errors.password)} autoComplete="new-password" id="password" name="password" onChange={update} placeholder="Create a secure password" type={showPassword ? 'text' : 'password'} value={values.password} /><button aria-label={showPassword ? 'Hide password' : 'Show password'} className="password-toggle" onClick={() => setShowPassword(!showPassword)} type="button">{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
             {errors.password && <span className="field-error">{errors.password}</span>}
-            <span className="field-hint">At least 8 characters, including upper- and lowercase letters and a number.</span>
+            <span className="field-hint">At least {authApiEnabled ? 12 : 8} characters, including upper- and lowercase letters and a number.</span>
           </div>
           <Field autoComplete="new-password" error={errors.confirm} id="confirm" label="Confirm password" name="confirm" onChange={update} placeholder="Re-enter your password" type={showPassword ? 'text' : 'password'} value={values.confirm} />
           <Button className="auth-submit" disabled={loading} type="submit">{loading ? 'Creating workspace…' : 'Create account'}</Button>
         </form>
         <p className="auth-switch">Already have an account? <Link to="/login">Sign in</Link></p>
-        <p className="auth-disclaimer">Demo authentication only. Your details stay in this browser and are not sent to a server.</p>
+        <p className="auth-disclaimer">{authApiEnabled ? 'Account details are sent securely to the configured ResumeIQ API.' : 'Demo authentication only. Your details stay in this browser and are not sent to a server.'}</p>
       </section>
     </main>
   )
